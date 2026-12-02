@@ -35,6 +35,7 @@ it is safe to call from a UI thread and cheap enough to call per dialog.
 from __future__ import annotations
 
 import os
+import shutil
 import sysconfig
 from pathlib import Path
 
@@ -53,6 +54,9 @@ _TRIPLET = sysconfig.get_config_var('MULTIARCH')
 if _TRIPLET:
     SPA_DIRS += [Path(f'/usr/lib/{_TRIPLET}/spa-0.2'),
                  Path(f'/usr/local/lib/{_TRIPLET}/spa-0.2')]
+
+SPA_DIRS.append(Path(os.path.realpath(shutil.which('pipewire') or '/usr/bin/pipewire'))
+                .parents[1] / 'lib/spa-0.2')
 
 FILTER_GRAPH = 'filter-graph'
 AEC = 'aec'
