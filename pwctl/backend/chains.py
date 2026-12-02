@@ -38,11 +38,18 @@ After=pipewire.service
 BindsTo=pipewire.service
 
 [Service]
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+NoNewPrivileges=yes
+RestrictNamespaces=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
 Type=simple
 Environment=PIPEWIRE_CONFIG_DIR=%h/.config/pipewire-controller/generated
 ExecStart=/usr/bin/pipewire -c %i.conf
 Restart=on-failure
 RestartSec=2
+Slice=session.slice
 
 [Install]
 WantedBy=pipewire.service
