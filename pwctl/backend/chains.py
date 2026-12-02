@@ -31,6 +31,8 @@ GEN_DIR = APP_DIR / 'generated'
 UNIT_NAME = 'pwctl-chain@.service'
 UNIT_PATH = Path.home() / '.config/systemd/user' / UNIT_NAME
 
+PIPEWIRE_BIN = shutil.which('pipewire') or '/usr/bin/pipewire'
+
 UNIT_TEXT = f"""# Managed by PipeWire Controller — runs one filter chain per instance.
 [Unit]
 Description=PipeWire Controller filter chain: %i
@@ -40,7 +42,7 @@ BindsTo=pipewire.service
 [Service]
 Type=simple
 Environment=PIPEWIRE_CONFIG_DIR=%h/.config/pipewire-controller/generated
-ExecStart=/usr/bin/pipewire -c %i.conf
+ExecStart={PIPEWIRE_BIN} -c %i.conf
 Restart=on-failure
 RestartSec=2
 
