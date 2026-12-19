@@ -4,10 +4,13 @@ from unittest import SkipTest, TestCase
 
 import gi
 
+gi.require_version('Gdk', '4.0')
 gi.require_version('Gtk', '4.0')
-from gi.repository import Gtk
+from gi.repository import Gdk, Gtk
 
-if not Gtk.init_check():
+# GTK 4.24 answers init_check() with True even when there is no display,
+# and building a widget then crashes the whole run, so ask for one too.
+if not Gtk.init_check() or Gdk.Display.get_default() is None:
     raise SkipTest('GTK cannot start here (no display)')
 
 from pwctl.ui.volume import make_volume
