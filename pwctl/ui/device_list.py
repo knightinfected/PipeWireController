@@ -29,7 +29,7 @@ from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk, Pango  # noqa: E402
 from ..backend import endpoints, levels  # noqa: E402
 from .device_detail import blank_live  # noqa: E402
 from .volume import level_color  # noqa: E402
-from .widgets import device_icon, drop_target, micro  # noqa: E402
+from .widgets import device_icon, drop_target, micro, release  # noqa: E402
 
 KIND_TITLE = dict(endpoints.KINDS)
 
@@ -421,6 +421,7 @@ class DeviceList:
             nxt = child.get_next_sibling()
             if isinstance(child, Gtk.ListBoxRow):
                 self.listbox.remove(child)
+                release(child)
             child = nxt
         self.entries = []
         self.current = None
