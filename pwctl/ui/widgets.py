@@ -570,6 +570,41 @@ class GraceMixin:
         return GLib.get_monotonic_time() / 1e6 - self._local_ts < LOCAL_GRACE
 
 
+def release(widget: Gtk.Widget):
+    """Let go of a widget tree that has been taken out of the UI for good.
+
+    Removing a row from its list does not free it.  Its handlers --
+    `self.mute.connect('toggled', self._on_mute)`, a volume control's
+    map/unmap lambdas, a gesture's callback, a level strip's
+    `set_draw_func(self._draw)` -- are Python callables that GTK holds in C,
+    on widgets and controllers inside the row.  They reference the row, the
+    row owns them, and the collector cannot see the C half of that loop, so
+    the whole row lives as long as the process.  One Dashboard left open for
+    two weeks held 15,759 removed Mixer rows and 5 GB.
+
+    So break the loop from the GTK side: drop every signal handler on every
+    widget and controller in the tree, and every draw function.  Handlers
+    alone or draw functions alone are not enough -- with either, 900 of 900
+    rows in a test still survived `gc.collect()`; with both, none did.
+
+    Call it after the widget is removed: `unmap` has then already stopped
+    its meter, which this would otherwise skip.  The tree is dead
+    afterwards and must not be put back.
+    """
+    child = widget.get_first_child()
+    while child is not None:
+        nxt = child.get_next_sibling()
+        release(child)
+        child = nxt
+    # observe_controllers() makes GTK keep extra books on the widget it
+    # watches; that is no cost on one about to be freed.
+    for controller in list(widget.observe_controllers()):
+        GObject.signal_handlers_destroy(controller)
+    if isinstance(widget, Gtk.DrawingArea):
+        widget.set_draw_func(None)
+    GObject.signal_handlers_destroy(widget)
+
+
 class RowSync:
     """Keeps a Gtk.ListBox in step with a list of objects, rebuilding only
     when the *membership* changes.
@@ -593,6 +628,7 @@ class RowSync:
         """Drop every row so the next sync rebuilds from scratch."""
         for row in self.rows.values():
             self.listbox.remove(row)
+            release(row)
         self.rows = {}
 
     def sync(self, items, make_row) -> list:
